@@ -1,6 +1,6 @@
 -- ============================================================================
 -- INT4211 - Hệ thống quản lý chuỗi quán cà phê - trà sữa
--- PostgreSQL 15 (Supabase) · Nhóm <MA_NHOM>
+-- PostgreSQL 15 (Supabase) · Nhóm 36
 --
 -- QUY ƯỚC:
 --   * Mọi cột tiền là BIGINT, đơn vị ĐỒNG. Không dùng FLOAT/NUMERIC có phần lẻ.
@@ -365,7 +365,7 @@ CREATE SEQUENCE seq_ma_don START 1;
 CREATE TABLE don_hang (
     id             BIGSERIAL    PRIMARY KEY,
     ma_don         VARCHAR(20)  NOT NULL
-                   DEFAULT ('HD' || to_char(now(), 'YYMMDD')
+                   DEFAULT ('HD' || to_char(now() AT TIME ZONE 'Asia/Ho_Chi_Minh', 'YYMMDD')
                             || lpad(nextval('seq_ma_don')::text, 4, '0')),
     ma_client      UUID,                               -- idempotency key, chống tạo đơn trùng khi mất mạng
     chi_nhanh_id   BIGINT       NOT NULL,
@@ -416,8 +416,8 @@ CREATE TABLE don_hang (
 CREATE INDEX idx_don_hang_chi_nhanh_tt
     ON don_hang (chi_nhanh_id, trang_thai, tao_luc DESC);
 CREATE INDEX idx_don_hang_tao_luc  ON don_hang (tao_luc DESC);
-CREATE INDEX idx_don_hang_khach    ON don_hang (khach_id, tao_luc DESC) WHERE khach_id IS NOT NULL;
-CREATE INDEX idx_don_hang_ca_lam   ON don_hang (ca_lam_id) WHERE ca_lam_id IS NOT NULL;
+CREATE INDEX idx_don_hang_khach    ON don_hang (khach_id);
+CREATE INDEX idx_don_hang_ca_lam   ON don_hang (ca_lam_id);
 -- Báo cáo doanh thu chỉ đếm đơn HOAN_TAT
 CREATE INDEX idx_don_hang_hoan_tat
     ON don_hang (chi_nhanh_id, hoan_tat_luc) WHERE trang_thai = 'HOAN_TAT';
