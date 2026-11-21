@@ -14,6 +14,7 @@ app.use('/api/auth', require('./routes/auth'));
 app.use('/api/menu', require('./routes/menu'));
 app.use('/api/don-hang', require('./routes/orders'));
 app.use('/api/ma-giam-gia', require('./routes/vouchers'));
+app.use('/api/ca-lam', require('./routes/caLam'));
 app.use('/api/bao-cao', require('./routes/reports'));
 
 // 404 thong nhat dang {error:{code,message}}.

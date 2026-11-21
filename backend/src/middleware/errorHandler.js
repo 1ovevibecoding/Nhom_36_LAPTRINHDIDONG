@@ -31,7 +31,9 @@ function errorHandler(err, req, res, next) {
   if (!code) code = status === 500 ? 'INTERNAL' : 'VALIDATION';
   if (!message) message = code;
 
-  res.status(status).json({ error: { code, message } });
+  const payload = { error: { code, message } };
+  if (Array.isArray(err.ma_don)) payload.ma_don = err.ma_don;
+  res.status(status).json(payload);
 }
 
 module.exports = { errorHandler };
