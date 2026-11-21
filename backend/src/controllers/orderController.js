@@ -2,6 +2,7 @@ const { pool, truyVan, trongGiaoDich } = require('../db');
 const AppError = require('../utils/AppError');
 const { tinhTien } = require('../services/pricingService');
 const { docBan, tinhBaoGia } = require('../services/quoteService');
+const { lapKeHoachChuyenTrangThai } = require('../services/orderState');
 const { kiemTraChiNhanh } = require('../middleware/auth');
 
 const PHUONG_THUC_TT = ['TIEN_MAT', 'CHUYEN_KHOAN'];
@@ -554,71 +555,50 @@ async function doiTrangThai(req, res) {
       throw new AppError(404, 'NOT_FOUND', 'Khong tim thay don hang');
     }
     const don = r.rows[0];
-    const vaiTro = req.nguoiDung.vai_tro;
-    const laNhanVien = vaiTro === 'QUAN_LY' || vaiTro === 'CHU_CHUOI';
-
-    if (vaiTro === 'KHACH') {
-      if (Number(don.khach_id) !== Number(req.nguoiDung.id)) {
-        throw new AppError(403, 'FORBIDDEN', 'Khong duoc thao tac tren don cua nguoi khac');
-      }
-      if (trangThai !== 'HUY' || don.trang_thai !== 'CHO_PHA') {
-        throw new AppError(400, 'TRANSITION_KHONG_HOP_LE', 'Khach chi duoc huy don dang cho pha');
-      }
-    } else if (laNhanVien) {
-      if (vaiTro === 'QUAN_LY') kiemTraChiNhanh(req, don.chi_nhanh_id);
-      if (don.trang_thai === 'HOAN_TAT' || don.trang_thai === 'HUY') {
-        throw new AppError(409, 'DON_DA_KET_THUC', 'Don hang da ket thuc');
-      }
-      const chuyenHopLe = {
-        CHO_PHA: ['DANG_PHA', 'HUY'],
-        DANG_PHA: ['HOAN_TAT', 'HUY'],
-      };
-      if (!(chuyenHopLe[don.trang_thai] || []).includes(trangThai)) {
-        throw new AppError(400, 'TRANSITION_KHONG_HOP_LE', 'Chuyen trang thai khong hop le');
-      }
-    } else {
-      throw new AppError(403, 'FORBIDDEN', 'Khong du quyen');
-    }
-
-    if (trangThai === 'HUY' && !(typeof lyDoHuy === 'string' && lyDoHuy.trim())) {
-      throw new AppError(400, 'VALIDATION', 'Phai co ly_do_huy khi huy don');
-    }
+    const keHoach = lapKeHoachChuyenTrangThai(
+      don,
+      req.nguoiDung,
+      trangThai,
+      lyDoHuy
+    );
 
     const upd = await client.query(
       `UPDATE don_hang
-          SET trang_thai = $1,
+          SET trang_thai = $1::varchar,
               hoan_tat_luc = CASE WHEN $1 = 'HOAN_TAT' THEN now() ELSE hoan_tat_luc END,
               huy_luc = CASE WHEN $1 = 'HUY' THEN now() ELSE huy_luc END,
               ly_do_huy = CASE WHEN $1 = 'HUY' THEN $2 ELSE ly_do_huy END
-        WHERE id = $3 AND trang_thai = $4
+        WHERE id = $3 AND trang_thai = $4::varchar
         RETURNING *`,
-      [trangThai, trangThai === 'HUY' ? lyDoHuy.trim() : null, donId, don.trang_thai]
+      [keHoach.trangThaiMoi, keHoach.lyDoHuy, donId, don.trang_thai]
     );
     if (upd.rowCount === 0) {
       throw new AppError(409, 'DON_DA_KET_THUC', 'Don hang vua duoc cap nhat boi nguoi khac');
     }
     const donMoi = upd.rows[0];
 
-    if (trangThai === 'HOAN_TAT' && donMoi.khach_id) {
-      const diem = Math.floor(Number(donMoi.thanh_tien) / 10000);
-      // lich_su_diem.thay_doi <> 0, nen chi ghi khi thuc su co diem.
-      if (diem > 0) {
-        await client.query(
-          'UPDATE nguoi_dung SET diem_tich_luy = diem_tich_luy + $1 WHERE id = $2',
-          [diem, donMoi.khach_id]
-        );
-        await client.query(
-          `INSERT INTO lich_su_diem (khach_id, don_hang_id, thay_doi, ly_do)
-           VALUES ($1, $2, $3, $4)`,
-          [donMoi.khach_id, donMoi.id, diem, 'Hoan tat don']
-        );
-      }
+    if (keHoach.diem > 0) {
+      await client.query(
+        'UPDATE nguoi_dung SET diem_tich_luy = diem_tich_luy + $1 WHERE id = $2',
+        [keHoach.diem, donMoi.khach_id]
+      );
+      await client.query(
+        `INSERT INTO lich_su_diem (khach_id, don_hang_id, thay_doi, ly_do)
+         VALUES ($1, $2, $3, $4)`,
+        [donMoi.khach_id, donMoi.id, keHoach.diem, 'Hoan tat don']
+      );
     }
 
     await client.query(
       `INSERT INTO don_hang_log (don_hang_id, tu_trang_thai, den_trang_thai, nguoi_dung_id, ghi_chu)
        VALUES ($1, $2, $3, $4, $5)`,
-      [donMoi.id, don.trang_thai, trangThai, req.nguoiDung.id, trangThai === 'HUY' ? lyDoHuy.trim() : null]
+      [
+        donMoi.id,
+        don.trang_thai,
+        keHoach.trangThaiMoi,
+        req.nguoiDung.id,
+        keHoach.lyDoHuy,
+      ]
     );
 
     return donMoi;
