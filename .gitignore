@@ -1,0 +1,23 @@
+# Bi mat
+.env
+.env.*
+!.env.example
+
+# Node
+node_modules/
+coverage/
+*.log
+
+# Flutter / Dart
+.dart_tool/
+.packages
+build/
+.flutter-plugins
+.flutter-plugins-dependencies
+
+# Android / Gradle
+.gradle/
+local.properties
+*.apk
+*.aab
+captures/
