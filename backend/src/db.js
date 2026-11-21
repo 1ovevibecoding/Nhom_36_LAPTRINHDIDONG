@@ -8,7 +8,8 @@ types.setTypeParser(20, (value) => (value === null ? null : Number(value)));
 // AGENTS.md muc 2/6: Supabase pooler session mode port 5432, SSL khong kiem chung chi.
 const pool = new Pool({
   connectionString: process.env.DATABASE_URL,
-  ssl: { rejectUnauthorized: false },
+  // Supabase bat SSL; Postgres local thi chay voi PGSSL=disable.
+  ssl: process.env.PGSSL === 'disable' ? false : { rejectUnauthorized: false },
   max: 5,
 });
 

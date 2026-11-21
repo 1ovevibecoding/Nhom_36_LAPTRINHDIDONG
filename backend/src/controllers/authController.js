@@ -73,7 +73,18 @@ async function dangNhap(req, res) {
 }
 
 async function toi(req, res) {
-  res.json(req.nguoiDung);
+  const u = req.nguoiDung;
+  // Liet ke field tuong minh: khong bao gio lo mat_khau_hash.
+  res.json({
+    id: u.id,
+    ho_ten: u.ho_ten,
+    sdt: u.sdt,
+    email: u.email,
+    vai_tro: u.vai_tro,
+    chi_nhanh_id: u.chi_nhanh_id,
+    diem_tich_luy: u.diem_tich_luy,
+    tao_luc: u.tao_luc,
+  });
 }
 
 module.exports = { dangKy, dangNhap, toi };
