@@ -1,5 +1,6 @@
 const { truyVan } = require('../db');
 const AppError = require('../utils/AppError');
+const { layDiemTbMon } = require('./reviewController');
 
 /**
  * GET /api/menu?chi_nhanh_id=
@@ -41,12 +42,21 @@ async function layMenu(req, res) {
 
   const dsMon = monR.rows.map((m) => ({
     ...m,
-    diem_tb: Number(m.diem_tb),
+    diem_tb: 0,
+    so_luot_danh_gia: 0,
     nhom_tuy_chon: [],
     topping: [],
   }));
   const monTheoId = new Map(dsMon.map((m) => [m.id, m]));
-  const monIds = dsMon.map((m) => m.id);
+  const monIds = [...new Set(dsMon.map((m) => m.id))];
+  const diemTheoMon = await layDiemTbMon(monIds);
+  for (const mon of dsMon) {
+    const d = diemTheoMon.get(mon.id);
+    if (d) {
+      mon.diem_tb = Number(d.diem);
+      mon.so_luot_danh_gia = Number(d.so_luot);
+    }
+  }
 
   if (monIds.length > 0) {
     const tcR = await truyVan(

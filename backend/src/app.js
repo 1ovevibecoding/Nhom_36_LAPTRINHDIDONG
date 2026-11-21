@@ -17,6 +17,7 @@ app.use('/api/ma-giam-gia', require('./routes/vouchers'));
 app.use('/api/ca-lam', require('./routes/caLam'));
 app.use('/api', require('./routes/products'));
 app.use('/api', require('./routes/boards'));
+app.use('/api', require('./routes/guest'));
 app.use('/api/bao-cao', require('./routes/reports'));
 
 // 404 thong nhat dang {error:{code,message}}.
