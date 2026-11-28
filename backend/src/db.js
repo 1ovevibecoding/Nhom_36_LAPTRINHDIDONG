@@ -2,8 +2,9 @@ require('dotenv').config();
 
 const { Pool, types } = require('pg');
 
-// AGENTS.md muc 3.2: tien la BIGINT. pg tra BIGINT dang chuoi nen phai ep ve Number.
+// AGENTS.md muc 3.2: tien la BIGINT. pg tra BIGINT/NUMERIC (SUM) dang chuoi nen phai ep ve Number.
 types.setTypeParser(20, (value) => (value === null ? null : Number(value)));
+types.setTypeParser(1700, (value) => (value === null ? null : Number(value)));
 
 // AGENTS.md muc 2/6: Supabase pooler session mode port 5432, SSL khong kiem chung chi.
 const pool = new Pool({

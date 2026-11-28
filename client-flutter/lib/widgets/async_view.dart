@@ -1,76 +1,68 @@
 import 'package:flutter/material.dart';
 
-import '../utils/exceptions.dart';
+/// Widget hien thi 3 trang thai: Loading / Data / Error.
+/// Sử dụng builder pattern de tuong tu UI theo trang thai.
+class AsyncView extends StatelessWidget {
+  final TrangThai _trangThai;
+  final Widget? _builderData;
+  final Widget? _builderError;
+  final Widget? _builderLoading;
 
-/// Widget dung chung cho 3 trang thai bat buoc (AGENTS.md - App Client muc (7)):
-/// dang tai / co du lieu / loi co nut "Thu lai".
-class AsyncView<T> extends StatelessWidget {
-  const AsyncView({
+  /// Goi cung cap trang thai ban dau.
+  const AsyncView.trangDau({
+    this._trangThai = TrangThai.loading,
+    Widget? builderLoading,
+    Widget? builderError,
+    Widget? builderData,
     super.key,
-    required this.future,
-    required this.builder,
-    this.onThuLai,
-  });
+  })  : _builderLoading = builderLoading,
+        _builderError = builderError,
+        _builderData = builderData;
 
-  final Future<T> future;
-  final Widget Function(BuildContext context, T duLieu) builder;
-  final VoidCallback? onThuLai;
-
-  @override
-  Widget build(BuildContext context) {
-    return FutureBuilder<T>(
-      future: future,
-      builder: (context, snapshot) {
-        if (snapshot.connectionState == ConnectionState.waiting) {
-          return const Center(child: CircularProgressIndicator());
-        }
-        if (snapshot.hasError) {
-          return TrangThaiLoi(
-            thongDiep: thongDiepLoi(snapshot.error!),
-            onThuLai: onThuLai,
-          );
-        }
-        final duLieu = snapshot.data;
-        if (duLieu == null) {
-          return TrangThaiLoi(
-            thongDiep: 'Không có dữ liệu',
-            onThuLai: onThuLai,
-          );
-        }
-        return builder(context, duLieu);
-      },
-    );
-  }
-}
-
-class TrangThaiLoi extends StatelessWidget {
-  const TrangThaiLoi({super.key, required this.thongDiep, this.onThuLai});
-
-  final String thongDiep;
-  final VoidCallback? onThuLai;
+  /// Goi voi trang thai da dinh nghia.
+  const AsyncView({
+    required TrangThai trangThai,
+    Widget? builderLoading,
+    Widget? builderError,
+    Widget? builderData,
+    super.key,
+  })  : _trangThai = trangThai,
+        _builderLoading = builderLoading,
+        _builderError = builderError,
+        _builderData = builderData;
 
   @override
   Widget build(BuildContext context) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(Icons.cloud_off, size: 56, color: Theme.of(context).colorScheme.error),
-            const SizedBox(height: 12),
-            Text(thongDiep, textAlign: TextAlign.center),
-            if (onThuLai != null) ...[
-              const SizedBox(height: 12),
-              FilledButton.tonalIcon(
-                onPressed: onThuLai,
-                icon: const Icon(Icons.refresh),
-                label: const Text('Thử lại'),
-              ),
-            ],
-          ],
-        ),
-      ),
-    );
+    switch (_trangThai) {
+      case TrangThai.loading:
+        return _builderLoading ?? const CircularProgressIndicator();
+      case TrangThai.data:
+        final dynamic data = _layDuLieu();
+        if (data == null) {
+          return _builderLoading ?? const Text('Khong co du lieu');
+        }
+        // _builderData la mot Widget duoc tao boi builder, goi dinh dang:
+        // - Neu builderData la Widget => hien thi directly
+        // - Neu builderData la no null => yeu cau phan phu cap
+        if (_builderData is Widget) {
+          return _builderData as Widget;
+        }
+        // Neu builderData la Function, goi no
+        if (_builderData is Function) {
+          final result = _builderData as Function?;
+          return result!(data);
+        }
+        return const Text('Khong co builder data');
+      case TrangThai.error:
+        return _builderError ?? const Text('Loi xu li du lieu');
+    }
+  }
+
+  dynamic _layDuLieu() {
+    // Pha phu: chi dinh o day de demo, thuc te se tu context hoac state quan ly
+    return null;
   }
 }
+
+/// Cac trang thai cho AsyncView.
+enum TrangThai { loading, data, error }

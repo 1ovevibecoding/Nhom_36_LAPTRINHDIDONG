@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import 'screens/home_screen.dart';
 import 'state/auth_state.dart';
+import 'provider/table_provider.dart';
 
 /// Key de hien SnackBar "Phien het han" tu bat ky man hinh nao khi API tra 401.
 final GlobalKey<ScaffoldMessengerState> messengerKey =
@@ -38,8 +39,12 @@ class CafeN36App extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ChangeNotifierProvider<AuthState>.value(
-      value: authState,
+    return MultiProvider(
+      providers: [
+        ChangeNotifierProvider<AuthState>.value(value: authState),
+        // TableProvider phai luu truoc khi HomeScreen tao de gui tin hieu tu scanner ve.
+        ChangeNotifierProvider(create: (_) => TableProvider()),
+      ],
       child: MaterialApp(
         title: 'Cafe N36',
         debugShowCheckedModeBanner: false,

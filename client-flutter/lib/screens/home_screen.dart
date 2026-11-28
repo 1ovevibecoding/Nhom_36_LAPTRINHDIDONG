@@ -1,12 +1,14 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import 'account_screen.dart';
 import 'cart_screen.dart';
 import 'menu_screen.dart';
-import 'orders_screen.dart';
+import 'order_track_screen.dart';
+import '../provider/table_provider.dart';
 
 /// Khung 4 tab: Thuc don - Gio hang - Don cua toi - Tai khoan.
-/// Dung `IndexedStack` de moi tab giu trang thai khi chuyen qua lai.
+/// Tab Thuc don hien thi thong tin ban da quet (neu co) hoac nut Quet ma QR.
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
 
@@ -17,15 +19,19 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   int _chiSo = 0;
 
-  static const List<Widget> _cacManHinh = [
-    MenuScreen(),
-    CartScreen(),
-    OrdersScreen(),
-    AccountScreen(),
-  ];
-
   @override
   Widget build(BuildContext context) {
+    // Lay TableProvider bang cach su dung Provider.of<T>.
+    final provider = Provider.of<TableProvider>(context, listen: false);
+
+    // Danh sach 4 man hinh tab.
+    const List<Widget> _cacManHinh = [
+      MenuScreen(),
+      CartScreen(),
+      const DonCuaToiScreen(),
+      AccountScreen(),
+    ];
+
     return Scaffold(
       body: IndexedStack(index: _chiSo, children: _cacManHinh),
       bottomNavigationBar: NavigationBar(
